@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -13,6 +15,19 @@ APP = FastAPI(title="PWP JobHunt Demo", version="1.0.0")
 app = APP
 application = APP
 handler = APP
+
+
+def _demo_workspace() -> Path:
+    """Vercel is read-only at the project root; run in /tmp instead."""
+    tmp_root = Path(tempfile.gettempdir()) / "pwp_jobhunt_demo"
+    if not tmp_root.exists():
+        shutil.copytree(
+            ROOT,
+            tmp_root,
+            ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", ".pytest_cache", "out"),
+            dirs_exist_ok=True,
+        )
+    return tmp_root
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -71,14 +86,16 @@ HTML_TEMPLATE = """
 
 
 def run_jobhunt_mock() -> dict:
+    workdir = _demo_workspace()
     cmd = [sys.executable, "-m", "jobhunt", "run", "--mock", "--scorer", "keyword"]
     env = os.environ.copy()
-    result = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, env=env)
+    env["PYTHONPATH"] = str(workdir) + os.pathsep + env.get("PYTHONPATH", "")
+    result = subprocess.run(cmd, cwd=str(workdir), capture_output=True, text=True, env=env)
     return {
         "ok": result.returncode == 0,
         "stdout": result.stdout,
         "stderr": result.stderr,
-        "digest_path": str(ROOT / "out" / "digest.html"),
+        "digest_path": str(workdir / "out" / "digest.html"),
     }
 
 
