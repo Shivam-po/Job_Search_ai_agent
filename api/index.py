@@ -10,6 +10,9 @@ from fastapi.responses import HTMLResponse
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = FastAPI(title="PWP JobHunt Demo", version="1.0.0")
+app = APP
+application = APP
+handler = APP
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
